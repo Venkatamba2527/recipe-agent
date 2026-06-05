@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Recipe Agent</title>
+    <style>
+        body {
+          font-family: 'Segoe UI', sans-serif;
+          background: linear-gradient(135deg, #667eea, #764ba2);
+          margin: 0;
+          padding: 20px;
+          color: #333;
+        }
+        .container {
+          max-width: 900px;
+          margin: 0 auto;
+          background: white;
+          border-radius: 15px;
+          box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+          overflow: hidden;
+        }
+        .header {
+          background: #2c3e50;
+          color: white;
+          padding: 20px;
+          text-align: center;
+        }
+        .header h1 { margin: 0; }
+        .content { padding: 25px; }
+        textarea {
+          width: 100%;
+          height: 120px;
+          padding: 15px;
+          border: 2px solid #ddd;
+          border-radius: 10px;
+          font-size: 16px;
+          margin-bottom: 15px;
+        }
+        button {
+          padding: 12px 25px;
+          background: #27ae60;
+          color: white;
+          border: none;
+          border-radius: 8px;
+          font-size: 16px;
+          cursor: pointer;
+        }
+        button:hover { background: #219653; }
+        .result {
+          margin-top: 25px;
+          padding: 20px;
+          background: #f8f9fa;
+          border-radius: 10px;
+          border: 1px solid #ddd;
+        }
+        .item {
+          background: white;
+          padding: 15px;
+          margin: 10px 0;
+          border-radius: 8px;
+          box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        .total {
+          font-size: 1.4em;
+          font-weight: bold;
+          color: #27ae60;
+          text-align: right;
+          margin-top: 15px;
+        }
+        .message {
+          padding: 12px;
+          border-radius: 8px;
+          margin: 15px 0;
+        }
+        .success { background: #d4edda; color: #155724; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>🍳 Recipe Agent</h1>
+        <p>Smart Shopping Cart Generator</p>
+    </div>
+
+    <div class="content">
+        <h2>Enter Your Recipe</h2>
+        <textarea id="recipeInput" placeholder="E.g. Make Paneer Butter Masala with heavy cream and rice..."></textarea>
+        <button onclick="processRecipe()">Generate Shopping Cart</button>
+
+        <div id="message" class="message"></div>
+        <div id="result" class="result" style="display: none;"></div>
+    </div>
+</div>
+
+<script>
+    async function processRecipe() {
+      const input = document.getElementById('recipeInput').value.trim();
+      const messageDiv = document.getElementById('message');
+      const resultDiv = document.getElementById('result');
+
+      if (!input) {
+        messageDiv.innerHTML = "Please enter a recipe!";
+        messageDiv.className = "message";
+        return;
+      }
+
+      messageDiv.innerHTML = "Processing...";
+      resultDiv.style.display = "none";
+
+      try {
+        const response = await fetch('http://localhost:8080/api/recipe/process', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            input: input,
+            userId: "user1"
+          })
+        });
+
+        const data = await response.json();
+
+        let html = `<h2>🛒 Your Shopping Cart</h2>`;
+        html += `<p class="total">Total: ₹${data.total.toFixed(2)}</p>`;
+
+        data.items.forEach(item => {
+          html += `
+            <div class="item">
+              <strong>${item.product.name}</strong> × ${item.quantity} ${item.product.unit}<br>
+              <small>₹${(item.product.price * item.quantity).toFixed(2)}</small>
+              ${item.substitutionReason ? `<br><span style="color:orange">🔄 ${item.substitutionReason}</span>` : ''}
+            </div>`;
+        });
+
+        resultDiv.innerHTML = html;
+        resultDiv.style.display = "block";
+        messageDiv.innerHTML = "✅ Cart generated successfully!";
+
+      } catch (error) {
+        messageDiv.innerHTML = "❌ Cannot connect to backend. Is Spring Boot running?";
+        messageDiv.className = "message";
+      }
+    }
+
+    // Allow pressing Enter in textarea
+    document.getElementById('recipeInput').addEventListener('keypress', function(e) {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        processRecipe();
+      }
+    });
+</script>
+</body>
+</html>
